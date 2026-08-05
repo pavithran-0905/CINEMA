@@ -1,3 +1,6 @@
 # Never publish these — Vercel serves every file it deploys.
 PROPOSAL.md
 tools/
+
+# Stray file created through the GitHub web UI. Kept in the repo, not served.
+test
