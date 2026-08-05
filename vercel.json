@@ -3,21 +3,18 @@
   "cleanUrls": true,
   "headers": [
     {
-      "comment": "Fonts are content-stable — their filenames carry the subset and version.",
       "source": "/assets/fonts/(.*)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
       ]
     },
     {
-      "comment": "Media is large and rarely edited, but names are not hashed, so a week rather than a year.",
       "source": "/assets/(images|videos)/(.*)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=604800" }
       ]
     },
     {
-      "comment": "Code changes during review — revalidate every time, serve from cache when unchanged.",
       "source": "/(css|js)/(.*)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
