@@ -1,0 +1,3 @@
+# Never publish these — Vercel serves every file it deploys.
+PROPOSAL.md
+tools/

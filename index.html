@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<!-- First thing, so CSS can branch before anything paints. Doing this at the
+     end of <body> instead means the loading screen stays display:none for the
+     whole parse and the page flashes its content before the loader covers it. -->
+<script>document.documentElement.className = 'js';</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060607">
+
+<title>AETHER ONE — The computer that disappears</title>
+<meta name="description" content="AETHER ONE is an ambient spatial computer. A photonic field renders the interface into the air around you — no screen to look at, no device to hold. Reserve yours.">
+<meta name="author" content="AETHER Systems">
+<link rel="canonical" href="https://aether.computer/">
+
+<!-- Open Graph -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AETHER">
+<meta property="og:url" content="https://aether.computer/">
+<meta property="og:title" content="AETHER ONE — The computer that disappears">
+<meta property="og:description" content="An ambient spatial computer. The interface renders into the air around you — no screen, no device, just the answer where you need it.">
+<meta property="og:image" content="https://aether.computer/assets/images/og-cover.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A luminous amber field of light suspended in darkness — the AETHER ONE photonic display.">
+<meta property="og:locale" content="en_US">
+
+<!-- Twitter -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@aether">
+<meta name="twitter:title" content="AETHER ONE — The computer that disappears">
+<meta name="twitter:description" content="An ambient spatial computer. The interface renders into the air around you.">
+<meta name="twitter:image" content="https://aether.computer/assets/images/og-cover.jpg">
+
+<link rel="icon" href="assets/images/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/images/mark.svg">
+
+<!-- Fonts are self-hosted; preload only the two faces used above the fold. -->
+<link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/instrument-serif-italic-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/images/hero-ambient-poster.webp" as="image" type="image/webp" fetchpriority="high">
+<link rel="stylesheet" href="css/style.css">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://aether.computer/#org",
+      "name": "AETHER Systems",
+      "url": "https://aether.computer/",
+      "logo": "https://aether.computer/assets/images/mark.svg",
+      "description": "AETHER Systems builds ambient spatial computers that render the interface into the air.",
+      "foundingDate": "2021-03-04",
+      "sameAs": [
+        "https://x.com/aether",
+        "https://www.linkedin.com/company/aether",
+        "https://github.com/aether"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://aether.computer/#website",
+      "url": "https://aether.computer/",
+      "name": "AETHER",
+      "publisher": { "@id": "https://aether.computer/#org" },
+      "inLanguage": "en-US"
+    },
+    {
+      "@type": "Product",
+      "name": "AETHER ONE",
+      "url": "https://aether.computer/",
+      "image": "https://aether.computer/assets/images/og-cover.jpg",
+      "description": "An ambient spatial computer. A photonic field renders 128 independent depth planes into the air around you, with 0.9 ms photon-to-perception latency and 18 hours of continuous projection.",
+      "brand": { "@id": "https://aether.computer/#org" },
+      "category": "Spatial computing hardware",
+      "releaseDate": "2026-04-14",
+      "offers": {
+        "@type": "Offer",
+        "priceCurrency": "USD",
+        "price": "2400",
+        "availability": "https://schema.org/PreOrder",
+        "url": "https://aether.computer/#reserve"
+      },
+      "aggregateRating": {
+        "@type": "AggregateRating",
+        "ratingValue": "4.9",
+        "reviewCount": "312"
+      }
+    }
+  ]
+}
+</script>
+</head>
+
+<body>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<!-- ============================================================
+     1. LOADING SCREEN
+     ============================================================ -->
+<div class="loader" id="loader" role="status" aria-live="polite" aria-label="Loading AETHER">
+  <div class="loader__inner">
+    <div class="loader__mark" aria-hidden="true">
+      <svg viewBox="0 0 64 64" width="34" height="34" fill="none">
+        <circle class="loader__ring" cx="32" cy="32" r="17" stroke="currentColor" stroke-width="2.2"
+                pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>
+        <circle class="loader__core" cx="32" cy="32" r="3" fill="currentColor"/>
+      </svg>
+    </div>
+    <p class="loader__word" aria-hidden="true">
+      <span>A</span><span>E</span><span>T</span><span>H</span><span>E</span><span>R</span>
+    </p>
+    <div class="loader__meta">
+      <span class="loader__label">Initialising photonic field</span>
+      <span class="loader__count" id="loaderCount">0</span>
+    </div>
+    <div class="loader__track"><span class="loader__bar" id="loaderBar"></span></div>
+  </div>
+  <div class="loader__curtain" aria-hidden="true"></div>
+</div>
+
+<script>
+/* The loading screen runs on CSS keyframes and this ~30 lines, deliberately
+   inline and deliberately NOT dependent on GSAP. The animation bundle is
+   ~65 kB gzipped; waiting for it to download and parse before the loader can
+   even begin pushed the reveal past 5 s on a throttled connection. Now the
+   sequence starts at first paint and the site hands over on its own schedule,
+   whenever the rest of the JavaScript happens to arrive.
+
+   Budgets are measured from navigation start (performance.now() already is),
+   so a slow network eats into them rather than stacking on top of them. */
+(function () {
+  var el = document.getElementById('loader');
+  if (!el) return;
+
+  var bar = document.getElementById('loaderBar');
+  var count = document.getElementById('loaderCount');
+  var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var committed = false;
+
+  function ready() {
+    if (window.__aetherRevealed) return;
+    window.__aetherRevealed = true;
+    document.dispatchEvent(new CustomEvent('aether:ready'));
+  }
+  function hide() { ready(); el.style.display = 'none'; }
+
+  if (reduced) { hide(); return; }
+
+  document.body.classList.add('is-locked');
+
+  // Eased climb to 92%; the last 8% is the commitment to leaving.
+  var tick = function () {
+    if (committed) return;
+    var p = Math.min(1, performance.now() / 1700);
+    var v = Math.round((1 - Math.pow(1 - p, 3)) * 92);
+    count.textContent = v;
+    bar.style.transform = 'scaleX(' + v / 100 + ')';
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+
+  function commit() {
+    if (committed) return;
+    committed = true;
+    count.textContent = '100';
+    bar.style.transform = 'scaleX(1)';
+    setTimeout(function () {
+      document.body.classList.remove('is-locked');
+      el.classList.add('is-leaving');
+      setTimeout(ready, 700);   // hero starts moving behind the rising curtain
+      setTimeout(hide, 1150);   // curtain clear, loader out of the tree
+    }, 160);
+  }
+
+  // Webfonts are the signal worth waiting for — they are what would otherwise
+  // reflow the headline mid-reveal. But NOT document.fonts.ready: that waits
+  // for the whole document to reach a stable font state and resolved at 4.5 s
+  // on a throttled connection, two seconds after the font files themselves had
+  // arrived. fonts.load() resolves per face, as soon as that face is usable.
+  var settle = function () { setTimeout(commit, Math.max(0, 1100 - performance.now())); };
+
+  if (document.fonts && document.fonts.load) {
+    Promise.all([
+      document.fonts.load('500 1rem Inter'),
+      document.fonts.load('italic 1rem "Instrument Serif"'),
+    ]).then(settle, settle);
+  } else {
+    settle();
+  }
+  // Hard ceiling, so nothing above can hold the site hostage.
+  setTimeout(commit, Math.max(0, 1900 - performance.now()));
+})();
+</script>
+
+<!-- Film grain + vignette. Purely decorative, never intercepts pointer events. -->
+<div class="grain" aria-hidden="true"></div>
+
+<!-- Custom cursor (pointer devices only; created and driven by app.js) -->
+<div class="cursor" id="cursor" aria-hidden="true">
+  <span class="cursor__dot"></span>
+  <span class="cursor__ring"></span>
+</div>
+
+<!-- ============================================================
+     2. NAVIGATION
+     ============================================================ -->
+<header class="nav" id="nav">
+  <div class="nav__progress" id="navProgress" aria-hidden="true"></div>
+  <div class="nav__inner">
+    <a class="nav__brand" href="#hero" aria-label="AETHER — home">
+      <svg class="nav__mark" viewBox="0 0 64 64" width="22" height="22" fill="none" aria-hidden="true">
+        <circle cx="32" cy="32" r="17" stroke="currentColor" stroke-width="3"/>
+        <circle cx="32" cy="32" r="3.2" fill="currentColor"/>
+      </svg>
+      <span class="nav__word">AETHER</span>
+    </a>
+
+    <nav class="nav__links" aria-label="Primary">
+      <a href="#story" data-nav>Story</a>
+      <a href="#features" data-nav>Technology</a>
+      <a href="#experience" data-nav>Experience</a>
+      <a href="#gallery" data-nav>Gallery</a>
+      <a href="#numbers" data-nav>Numbers</a>
+    </nav>
+
+    <div class="nav__actions">
+      <a class="btn btn--sm btn--solid nav__call" href="tel:+14155550148"
+         aria-label="Call AETHER on (415) 555-0148">
+        <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M5.2 2.3 6.6 5 5.4 6.4a8.4 8.4 0 0 0 4.2 4.2L11 9.4l2.7 1.4-.5 2.2a1 1 0 0 1-1.1.8A11.2 11.2 0 0 1 2.2 4a1 1 0 0 1 .8-1.1l2.2-.6Z" fill="currentColor"/></svg>
+        <span class="nav__tel">(415) 555-0148</span>
+      </a>
+      <button class="nav__toggle" id="navToggle" type="button"
+              aria-expanded="false" aria-controls="menu" aria-label="Open menu">
+        <span></span><span></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- Full-screen menu (mobile / tablet) -->
+<div class="menu" id="menu" inert>
+  <nav class="menu__nav" aria-label="Menu">
+    <a href="#story" data-nav><em>01</em> Story</a>
+    <a href="#features" data-nav><em>02</em> Technology</a>
+    <a href="#experience" data-nav><em>03</em> Experience</a>
+    <a href="#gallery" data-nav><em>04</em> Gallery</a>
+    <a href="#film" data-nav><em>05</em> Film</a>
+    <a href="#numbers" data-nav><em>06</em> Numbers</a>
+    <a href="#reserve" data-nav><em>07</em> Reserve</a>
+  </nav>
+  <div class="menu__foot">
+    <span>AETHER Systems</span>
+    <span>Zürich · Kyoto · San Francisco</span>
+  </div>
+</div>
+
+<main id="main">
+
+  <!-- ============================================================
+       3. HERO
+       ============================================================ -->
+  <section class="hero" id="hero" aria-labelledby="heroTitle">
+    <div class="hero__media">
+      <!-- src is attached by app.js once the element nears the viewport, and
+           the portrait cut is chosen there too -->
+      <video class="hero__video" id="heroVideo"
+             data-src="assets/videos/hero-ambient.mp4"
+             data-src-mobile="assets/videos/hero-ambient-mobile.mp4"
+             poster="assets/images/hero-ambient-poster.webp"
+             muted loop playsinline autoplay preload="none"
+             aria-hidden="true" tabindex="-1"></video>
+      <div class="hero__scrim" aria-hidden="true"></div>
+      <!-- Interactive particle field. Sits above the scrim so it stays crisp,
+           below the copy so it never competes with the headline. -->
+      <canvas class="hero__particles" id="heroParticles" aria-hidden="true"></canvas>
+    </div>
+
+    <div class="hero__content shell">
+      <p class="eyebrow js-fade">
+        <span class="dot" aria-hidden="true"></span>
+        AETHER ONE — shipping spring 2026
+      </p>
+
+      <h1 class="hero__title display" id="heroTitle">
+        <span class="line"><span class="line__in">The computer</span></span>
+        <span class="line"><span class="line__in">that <em>disappears</em>.</span></span>
+      </h1>
+
+      <p class="hero__lede lede js-fade">
+        A spatial interface rendered from light itself. Nothing to hold, nothing to
+        look down at — just the answer, exactly where you need it.
+      </p>
+
+      <div class="hero__cta js-fade">
+        <a class="btn btn--solid" href="#reserve" data-nav>
+          Reserve yours
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <a class="btn btn--ghost" href="#film" data-nav>
+          <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M5 3.5v9l7-4.5-7-4.5z" fill="currentColor"/></svg>
+          Watch the film
+        </a>
+      </div>
+
+      <dl class="hero__spec js-fade">
+        <div><dt>Latency</dt><dd>0.9<span>ms</span></dd></div>
+        <div><dt>Depth planes</dt><dd>128</dd></div>
+        <div><dt>Worn mass</dt><dd>41<span>g</span></dd></div>
+      </dl>
+    </div>
+
+    <a class="scroll-cue" href="#story" data-nav aria-label="Scroll to story">
+      <span class="scroll-cue__label">Scroll</span>
+      <span class="scroll-cue__line" aria-hidden="true"></span>
+    </a>
+  </section>
+
+
+  <!-- ============================================================
+       4. BRAND STORY — pinned, three chapters
+       ============================================================ -->
+  <section class="story" id="story" aria-labelledby="storyTitle">
+    <h2 class="visually-hidden" id="storyTitle">The story of AETHER</h2>
+
+    <div class="story__pin">
+      <div class="section-bg" aria-hidden="true">
+        <video class="section-bg__video"
+               data-src="assets/videos/story-field.mp4"
+               data-src-mobile="assets/videos/story-field-mobile.mp4"
+               data-poster="assets/images/story-field-poster.webp"
+               muted loop playsinline preload="none" tabindex="-1"></video>
+        <div class="section-bg__scrim"></div>
+      </div>
+
+      <div class="shell story__grid">
+
+        <div class="story__rail" aria-hidden="true">
+          <span class="story__rail-line"><i id="storyProgress"></i></span>
+          <ol class="story__ticks">
+            <li data-chapter="0">01</li>
+            <li data-chapter="1">02</li>
+            <li data-chapter="2">03</li>
+          </ol>
+        </div>
+
+        <div class="story__stage">
+          <figure class="story__plate is-active" data-chapter="0">
+            <picture>
+              <source srcset="assets/images/story-01.webp" type="image/webp">
+              <img src="assets/images/story-01.jpg" width="1200" height="1500" loading="lazy" decoding="async"
+                   alt="Interference patterns of light rippling through darkness, evoking scattered attention.">
+            </picture>
+          </figure>
+          <figure class="story__plate" data-chapter="1">
+            <picture>
+              <source srcset="assets/images/story-02.webp" type="image/webp">
+              <img src="assets/images/story-02.jpg" width="1200" height="1500" loading="lazy" decoding="async"
+                   alt="A constellation of luminous nodes joined by fine filaments, forming a connected field.">
+            </picture>
+          </figure>
+          <figure class="story__plate" data-chapter="2">
+            <picture>
+              <source srcset="assets/images/story-03.webp" type="image/webp">
+              <img src="assets/images/story-03.jpg" width="1200" height="1500" loading="lazy" decoding="async"
+                   alt="The AETHER ONE ring glowing against darkness, its interior filled with soft light.">
+            </picture>
+          </figure>
+        </div>
+
+        <div class="story__copy">
+          <article class="story__chapter is-active" data-chapter="0">
+            <p class="story__num">01 — The problem</p>
+            <h3 class="story__head">We taught a billion people to look down.</h3>
+            <p class="story__body">
+              Every interface of the last fifty years asked the same thing of you: stop
+              what you are doing, hold this rectangle, and give it your eyes. We called
+              it convenience. It was a tax, paid in attention, roughly four hours a day.
+            </p>
+          </article>
+
+          <article class="story__chapter" data-chapter="1">
+            <p class="story__num">02 — The idea</p>
+            <h3 class="story__head">So we stopped building screens.</h3>
+            <p class="story__body">
+              For four years a team of eleven optical physicists asked a different
+              question. Not <em>how do we make the display better</em>, but <em>what if
+              there were no display at all</em> — what if the machine simply met you where
+              you already were, in the room, in the light, in the moment.
+            </p>
+          </article>
+
+          <article class="story__chapter" data-chapter="2">
+            <p class="story__num">03 — The machine</p>
+            <h3 class="story__head">AETHER ONE renders into air.</h3>
+            <p class="story__body">
+              A 41-gram band steers coherent light into 128 independent depth planes,
+              resolved against your retina in nine tenths of a millisecond. It reads the
+              room, not you. And when you have what you came for, it is gone.
+            </p>
+          </article>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ============================================================
+       5. FEATURE SHOWCASE — alternating layouts
+       ============================================================ -->
+  <section class="features" id="features" aria-labelledby="featuresTitle">
+    <header class="shell section-head">
+      <p class="eyebrow js-fade"><span class="dot" aria-hidden="true"></span>Technology</p>
+      <h2 class="section-title display-2" id="featuresTitle">
+        <span class="line"><span class="line__in">Four systems.</span></span>
+        <span class="line"><span class="line__in">One <em>quiet</em> machine.</span></span>
+      </h2>
+    </header>
+
+    <div class="shell features__list">
+
+      <article class="feature" data-feature>
+        <div class="feature__media">
+          <div class="feature__frame">
+            <picture>
+              <source srcset="assets/images/feature-01.webp" type="image/webp">
+              <img src="assets/images/feature-01.jpg" width="1400" height="900" loading="lazy" decoding="async"
+                   alt="Fine amber contour lines mapping a luminous topography.">
+            </picture>
+          </div>
+        </div>
+        <div class="feature__copy">
+          <span class="feature__index" aria-hidden="true">01</span>
+          <span class="feature__icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round">
+              <circle cx="16" cy="16" r="3"/><circle cx="16" cy="16" r="8" opacity=".62"/><circle cx="16" cy="16" r="13" opacity=".3"/>
+              <path d="M16 3v2M16 27v2M3 16h2M27 16h2"/>
+            </svg>
+          </span>
+          <h3 class="feature__title">Photonic Field Display</h3>
+          <p class="feature__body">
+            Nine micro-emitters steer coherent light through a lithium-niobate lattice,
+            resolving 128 addressable depth planes in free air. No lens between you and
+            the image. No glass to clean.
+          </p>
+          <ul class="feature__specs">
+            <li><b>128</b> depth planes</li>
+            <li><b>0.9 ms</b> photon-to-perception</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="feature feature--flip" data-feature>
+        <div class="feature__media">
+          <div class="feature__frame">
+            <picture>
+              <source srcset="assets/images/feature-02.webp" type="image/webp">
+              <img src="assets/images/feature-02.jpg" width="1400" height="900" loading="lazy" decoding="async"
+                   alt="A beam of white light fanning into warm and cool bands as it refracts.">
+            </picture>
+          </div>
+        </div>
+        <div class="feature__copy">
+          <span class="feature__index" aria-hidden="true">02</span>
+          <span class="feature__icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round">
+              <path d="M3 16h4l3-8 4 16 3-11 3 6 2-3h7"/>
+            </svg>
+          </span>
+          <h3 class="feature__title">Neural Silence</h3>
+          <p class="feature__body">
+            An on-device model decides what never reaches you. Aether holds every
+            notification against your context — where you are, who you are with, what you
+            are mid-sentence about — and stays quiet. On average it suppresses 94% of them.
+          </p>
+          <ul class="feature__specs">
+            <li><b>94%</b> interruptions withheld</li>
+            <li><b>0</b> data leaves the band</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="feature" data-feature>
+        <div class="feature__media">
+          <div class="feature__frame">
+            <picture>
+              <source srcset="assets/images/feature-03.webp" type="image/webp">
+              <img src="assets/images/feature-03.jpg" width="1400" height="900" loading="lazy" decoding="async"
+                   alt="A luminous grid receding to a glowing horizon.">
+            </picture>
+          </div>
+        </div>
+        <div class="feature__copy">
+          <span class="feature__index" aria-hidden="true">03</span>
+          <span class="feature__icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 4a12 12 0 1 1-8.5 3.5"/><path d="M16 9v7l5 3"/>
+            </svg>
+          </span>
+          <h3 class="feature__title">All-Day Continuum</h3>
+          <p class="feature__body">
+            Solid-state cells and a projection engine that idles at 40 milliwatts. Eighteen
+            hours of continuous field, or four days of ambient standby. It charges on the
+            same pad as everything else you own.
+          </p>
+          <ul class="feature__specs">
+            <li><b>18 h</b> continuous field</li>
+            <li><b>96 h</b> ambient standby</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="feature feature--flip" data-feature>
+        <div class="feature__media">
+          <div class="feature__frame">
+            <picture>
+              <source srcset="assets/images/feature-04.webp" type="image/webp">
+              <img src="assets/images/feature-04.jpg" width="1400" height="900" loading="lazy" decoding="async"
+                   alt="An edge-lit monolith standing on a dark reflective floor.">
+            </picture>
+          </div>
+        </div>
+        <div class="feature__copy">
+          <span class="feature__index" aria-hidden="true">04</span>
+          <span class="feature__icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round">
+              <path d="M16 4 28 11 16 18 4 11z"/><path d="M4 17l12 7 12-7" opacity=".55"/><path d="M4 23l12 7 12-7" opacity=".28"/>
+            </svg>
+          </span>
+          <h3 class="feature__title">Aether OS</h3>
+          <p class="feature__body">
+            No home screen, no app grid, no dock. Intent arrives as language or gesture and
+            the surface assembles itself around it — then dissolves. The average session
+            lasts eleven seconds, which is exactly the point.
+          </p>
+          <ul class="feature__specs">
+            <li><b>11 s</b> median session</li>
+            <li><b>1</b> surface, assembled on demand</li>
+          </ul>
+        </div>
+      </article>
+
+    </div>
+  </section>
+
+
+  <!-- ============================================================
+       6. PRODUCT EXPERIENCE — sticky fullscreen panels
+       ============================================================ -->
+  <section class="xp" id="experience" aria-labelledby="xpTitle">
+    <h2 class="visually-hidden" id="xpTitle">The AETHER ONE experience</h2>
+
+    <div class="xp__panel" data-xp>
+      <div class="xp__media" data-xp-media>
+        <video class="xp__video"
+               data-src="assets/videos/xp-01.mp4"
+               data-src-mobile="assets/videos/xp-01-mobile.mp4"
+               data-poster="assets/images/xp-01-poster.webp"
+               muted loop playsinline preload="none"
+               aria-hidden="true" tabindex="-1"></video>
+      </div>
+      <div class="xp__copy shell">
+        <p class="xp__kicker">Presence</p>
+        <p class="xp__line display-2" data-xp-line>It waits in the room,<br><em>not in your pocket.</em></p>
+      </div>
+    </div>
+
+    <div class="xp__panel" data-xp>
+      <div class="xp__media" data-xp-media>
+        <video class="xp__video"
+               data-src="assets/videos/xp-02.mp4"
+               data-src-mobile="assets/videos/xp-02-mobile.mp4"
+               data-poster="assets/images/xp-02-poster.webp"
+               muted loop playsinline preload="none"
+               aria-hidden="true" tabindex="-1"></video>
+      </div>
+      <div class="xp__copy shell">
+        <p class="xp__kicker">Resolution</p>
+        <p class="xp__line display-2" data-xp-line>Light, steered to the<br><em>tenth of a degree.</em></p>
+      </div>
+    </div>
+
+    <div class="xp__panel" data-xp>
+      <div class="xp__media" data-xp-media>
+        <video class="xp__video"
+               data-src="assets/videos/xp-03.mp4"
+               data-src-mobile="assets/videos/xp-03-mobile.mp4"
+               data-poster="assets/images/xp-03-poster.webp"
+               muted loop playsinline preload="none"
+               aria-hidden="true" tabindex="-1"></video>
+      </div>
+      <div class="xp__copy shell">
+        <p class="xp__kicker">Restraint</p>
+        <p class="xp__line display-2" data-xp-line>And when it is done,<br><em>it gets out of the way.</em></p>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ============================================================
+       7. HORIZONTAL GALLERY — pinned
+       ============================================================ -->
+  <section class="gallery" id="gallery" aria-labelledby="galleryTitle">
+    <div class="gallery__pin">
+      <div class="gallery__track" id="galleryTrack">
+
+        <header class="gallery__intro">
+          <p class="eyebrow"><span class="dot" aria-hidden="true"></span>Field studies</p>
+          <h2 class="display-2" id="galleryTitle">Six frames<br>from <em>the lab</em>.</h2>
+          <p class="gallery__note">
+            Captured during optical validation at our Zürich facility, spring 2025.
+            Scroll to move through the set.
+          </p>
+        </header>
+
+        <figure class="card">
+          <div class="card__media">
+            <picture><source srcset="assets/images/gallery-01.webp" type="image/webp">
+              <img src="assets/images/gallery-01.jpg" width="900" height="1200" loading="lazy" decoding="async"
+                   alt="Volumetric amber haze curling through a dark chamber."></picture>
+          </div>
+          <figcaption><span class="card__idx">01</span><b>First Light</b>
+            <span>The inaugural field, held for 3.2 seconds before thermal cutout.</span></figcaption>
+        </figure>
+
+        <figure class="card">
+          <div class="card__media">
+            <picture><source srcset="assets/images/gallery-02.webp" type="image/webp">
+              <img src="assets/images/gallery-02.jpg" width="900" height="1200" loading="lazy" decoding="async"
+                   alt="An edge-lit slab standing on a mirrored floor."></picture>
+          </div>
+          <figcaption><span class="card__idx">02</span><b>Reference Plane</b>
+            <span>The calibration monolith every unit is aligned against.</span></figcaption>
+        </figure>
+
+        <figure class="card">
+          <div class="card__media">
+            <picture><source srcset="assets/images/gallery-03.webp" type="image/webp">
+              <img src="assets/images/gallery-03.jpg" width="900" height="1200" loading="lazy" decoding="async"
+                   alt="Concentric amber contour lines describing a light field."></picture>
+          </div>
+          <figcaption><span class="card__idx">03</span><b>Wavefront Map</b>
+            <span>Phase error across the aperture, plotted at 40-nanometre intervals.</span></figcaption>
+        </figure>
+
+        <figure class="card">
+          <div class="card__media">
+            <picture><source srcset="assets/images/gallery-04.webp" type="image/webp">
+              <img src="assets/images/gallery-04.jpg" width="900" height="1200" loading="lazy" decoding="async"
+                   alt="A constellation of glowing nodes connected by faint lines."></picture>
+          </div>
+          <figcaption><span class="card__idx">04</span><b>Emitter Array</b>
+            <span>Nine sources, phase-locked to within eleven picoseconds.</span></figcaption>
+        </figure>
+
+        <figure class="card">
+          <div class="card__media">
+            <picture><source srcset="assets/images/gallery-05.webp" type="image/webp">
+              <img src="assets/images/gallery-05.jpg" width="900" height="1200" loading="lazy" decoding="async"
+                   alt="A hard beam of light fanning outward after passing an edge."></picture>
+          </div>
+          <figcaption><span class="card__idx">05</span><b>Dispersion Test</b>
+            <span>Chromatic separation measured at the extreme steering angle.</span></figcaption>
+        </figure>
+
+        <figure class="card">
+          <div class="card__media">
+            <picture><source srcset="assets/images/gallery-06.webp" type="image/webp">
+              <img src="assets/images/gallery-06.jpg" width="900" height="1200" loading="lazy" decoding="async"
+                   alt="The finished AETHER ONE ring glowing warmly in a studio void."></picture>
+          </div>
+          <figcaption><span class="card__idx">06</span><b>Unit 001</b>
+            <span>The first band off the line. It still runs, every day, in Kyoto.</span></figcaption>
+        </figure>
+
+      </div>
+    </div>
+    <p class="gallery__hint" aria-hidden="true">Drag or scroll</p>
+  </section>
+
+
+  <!-- ============================================================
+       8. VIDEO SHOWCASE
+       ============================================================ -->
+  <section class="film" id="film" aria-labelledby="filmTitle">
+    <div class="shell">
+      <header class="section-head section-head--center">
+        <p class="eyebrow js-fade"><span class="dot" aria-hidden="true"></span>The film</p>
+        <h2 class="section-title display-2" id="filmTitle">
+          <span class="line"><span class="line__in">Ninety seconds</span></span>
+          <span class="line"><span class="line__in">of <em>near-nothing</em>.</span></span>
+        </h2>
+      </header>
+
+      <figure class="film__frame" id="filmFrame">
+        <video class="film__video" id="filmVideo"
+               data-src="assets/videos/showcase-film.mp4"
+               data-src-mobile="assets/videos/showcase-film-mobile.mp4"
+               data-poster="assets/images/showcase-film-poster.webp"
+               muted loop playsinline preload="none"
+               aria-label="AETHER ONE product film: a luminous ring rotating slowly in darkness."></video>
+        <button class="film__toggle" id="filmToggle" type="button" aria-pressed="true" aria-label="Pause film">
+          <svg class="film__ico film__ico--pause" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4.5 3h2.2v10H4.5zM9.3 3h2.2v10H9.3z" fill="currentColor"/></svg>
+          <svg class="film__ico film__ico--play" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5 3.2v9.6l8-4.8-8-4.8z" fill="currentColor"/></svg>
+        </button>
+        <figcaption class="film__caption">
+          <span>AETHER ONE</span><span>Dir. Noor Halvorsen · 2026</span>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+
+  <!-- ============================================================
+       9. STATISTICS
+       ============================================================ -->
+  <section class="numbers" id="numbers" aria-labelledby="numbersTitle">
+    <div class="shell">
+      <header class="section-head">
+        <p class="eyebrow js-fade"><span class="dot" aria-hidden="true"></span>Measured</p>
+        <h2 class="section-title display-2" id="numbersTitle">
+          <span class="line"><span class="line__in">The numbers</span></span>
+          <span class="line"><span class="line__in">we <em>held ourselves to</em>.</span></span>
+        </h2>
+      </header>
+
+      <div class="numbers__grid">
+        <div class="stat" data-stat>
+          <span class="stat__value"><span data-count="0.9" data-decimals="1">0.0</span><i>ms</i></span>
+          <span class="stat__label">Photon-to-perception latency</span>
+          <p class="stat__note">Below the 3 ms threshold at which the eye registers lag.</p>
+        </div>
+        <div class="stat" data-stat>
+          <span class="stat__value"><span data-count="128">0</span></span>
+          <span class="stat__label">Independent depth planes</span>
+          <p class="stat__note">Each individually addressable from 20 cm to optical infinity.</p>
+        </div>
+        <div class="stat" data-stat>
+          <span class="stat__value"><span data-count="41">0</span><i>g</i></span>
+          <span class="stat__label">Total worn mass</span>
+          <p class="stat__note">Lighter than the glasses most of our testers already wear.</p>
+        </div>
+        <div class="stat" data-stat>
+          <span class="stat__value"><span data-count="18">0</span><i>h</i></span>
+          <span class="stat__label">Continuous projection</span>
+          <p class="stat__note">Measured at 60% field brightness, ambient audio active.</p>
+        </div>
+      </div>
+
+      <div class="numbers__charts">
+        <div class="meter" data-meter="99.4">
+          <div class="meter__head"><span>Wavefront accuracy</span><b><span data-count="99.4" data-decimals="1">0.0</span>%</b></div>
+          <div class="meter__track"><i></i></div>
+        </div>
+        <div class="meter" data-meter="94">
+          <div class="meter__head"><span>Interruptions withheld</span><b><span data-count="94">0</span>%</b></div>
+          <div class="meter__track"><i></i></div>
+        </div>
+        <div class="meter" data-meter="87">
+          <div class="meter__head"><span>Testers who stopped carrying a phone</span><b><span data-count="87">0</span>%</b></div>
+          <div class="meter__track"><i></i></div>
+        </div>
+
+        <div class="dial" data-dial="92">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="dial__bg" cx="60" cy="60" r="52" fill="none" stroke-width="4.5"/>
+            <circle class="dial__fg" cx="60" cy="60" r="52" fill="none" stroke-width="4.5"
+                    pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" stroke-linecap="round"/>
+          </svg>
+          <div class="dial__mid">
+            <b><span data-count="92">0</span>%</b>
+            <span>Would not go back</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ============================================================
+       10. TESTIMONIALS
+       ============================================================ -->
+  <section class="voices" id="voices" aria-labelledby="voicesTitle">
+    <div class="shell">
+      <header class="section-head">
+        <p class="eyebrow js-fade"><span class="dot" aria-hidden="true"></span>Early field programme</p>
+        <h2 class="section-title display-2" id="voicesTitle">
+          <span class="line"><span class="line__in">312 people lived</span></span>
+          <span class="line"><span class="line__in">with it for <em>a year</em>.</span></span>
+        </h2>
+      </header>
+
+      <ul class="voices__grid" role="list">
+        <li class="quote" data-quote>
+          <blockquote>
+            <p>“The first week I kept reaching for a pocket that no longer needed reaching
+            into. By the second, I had stopped. I have not carried a phone since March.”</p>
+          </blockquote>
+          <figcaption>
+            <span class="quote__avatar" aria-hidden="true">IM</span>
+            <span class="quote__who"><b>Ines Moreau</b><span>Structural engineer · Lyon</span></span>
+          </figcaption>
+        </li>
+        <li class="quote" data-quote>
+          <blockquote>
+            <p>“I operate for six hours at a stretch. Aether puts the scan exactly where I
+            am already looking and then leaves. Nothing else has ever managed the leaving.”</p>
+          </blockquote>
+          <figcaption>
+            <span class="quote__avatar" aria-hidden="true">KT</span>
+            <span class="quote__who"><b>Dr. Kenji Tanabe</b><span>Vascular surgeon · Kyoto</span></span>
+          </figcaption>
+        </li>
+        <li class="quote" data-quote>
+          <blockquote>
+            <p>“My children cannot tell when I am using it. That sounds small. After eleven
+            years of watching their father stare into a rectangle, it is not small.”</p>
+          </blockquote>
+          <figcaption>
+            <span class="quote__avatar" aria-hidden="true">AO</span>
+            <span class="quote__who"><b>Adeyemi Okonjo</b><span>Composer · Lagos</span></span>
+          </figcaption>
+        </li>
+        <li class="quote" data-quote>
+          <blockquote>
+            <p>“I evaluate hardware for a living and I am very hard to impress. This is the
+            first thing in a decade that made the category feel unfinished behind it.”</p>
+          </blockquote>
+          <figcaption>
+            <span class="quote__avatar" aria-hidden="true">SR</span>
+            <span class="quote__who"><b>Sofia Reinholt</b><span>Principal analyst · Copenhagen</span></span>
+          </figcaption>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+
+  <!-- ============================================================
+       11. FINAL CTA
+       ============================================================ -->
+  <section class="reserve" id="reserve" aria-labelledby="reserveTitle">
+    <div class="reserve__aura" aria-hidden="true"></div>
+    <div class="shell reserve__inner">
+      <p class="eyebrow js-fade"><span class="dot" aria-hidden="true"></span>Reservations open</p>
+      <h2 class="reserve__title display" id="reserveTitle">
+        <span class="line"><span class="line__in">Put it down.</span></span>
+        <span class="line"><span class="line__in">For <em>good</em>.</span></span>
+      </h2>
+      <p class="reserve__lede lede js-fade">
+        AETHER ONE ships spring 2026 from $2,400. Reservations are refundable in full,
+        for any reason, right up until your unit is built.
+      </p>
+      <div class="reserve__cta js-fade">
+        <a class="btn btn--solid btn--lg" href="#reserve">
+          Reserve yours
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <a class="btn btn--ghost btn--lg" href="#features" data-nav>Read the spec</a>
+      </div>
+      <p class="reserve__fine js-fade">No charge today · Fully refundable · Ships spring 2026</p>
+    </div>
+  </section>
+
+</main>
+
+
+<!-- ============================================================
+     12. FOOTER
+     ============================================================ -->
+<footer class="foot">
+  <div class="shell foot__inner">
+    <div class="foot__brand">
+      <a class="nav__brand" href="#hero" data-nav aria-label="AETHER — home">
+        <svg class="nav__mark" viewBox="0 0 64 64" width="20" height="20" fill="none" aria-hidden="true">
+          <circle cx="32" cy="32" r="17" stroke="currentColor" stroke-width="3"/>
+          <circle cx="32" cy="32" r="3.2" fill="currentColor"/>
+        </svg>
+        <span class="nav__word">AETHER</span>
+      </a>
+      <p>Computing that knows when to leave.</p>
+    </div>
+
+    <nav class="foot__cols" aria-label="Footer">
+      <div>
+        <h3>Product</h3>
+        <ul role="list">
+          <li><a href="#features" data-nav>Technology</a></li>
+          <li><a href="#experience" data-nav>Experience</a></li>
+          <li><a href="#numbers" data-nav>Specifications</a></li>
+          <li><a href="#reserve" data-nav>Reserve</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Company</h3>
+        <ul role="list">
+          <li><a href="#story" data-nav>Our story</a></li>
+          <li><a href="#voices" data-nav>Field programme</a></li>
+          <li><a href="#gallery" data-nav>The lab</a></li>
+          <li><a href="#film" data-nav>Press kit</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Contact</h3>
+        <ul role="list">
+          <li><a href="mailto:hello@aether.computer">hello@aether.computer</a></li>
+          <li><a href="mailto:press@aether.computer">press@aether.computer</a></li>
+          <li><span>Zürich · Kyoto · San Francisco</span></li>
+        </ul>
+      </div>
+    </nav>
+
+    <ul class="foot__social" role="list">
+      <li><a href="https://x.com/aether" aria-label="AETHER on X" rel="noopener noreferrer" target="_blank">
+        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M17.5 3h3.1l-6.8 7.7L21.8 21h-6.2l-4.9-6.3L5.1 21H2l7.3-8.3L2.4 3h6.4l4.4 5.8L17.5 3Zm-1.1 16.2h1.7L7.7 4.7H5.9l10.5 14.5Z"/></svg></a></li>
+      <li><a href="https://www.linkedin.com/company/aether" aria-label="AETHER on LinkedIn" rel="noopener noreferrer" target="_blank">
+        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M4.98 3.5A2.5 2.5 0 1 1 5 8.5a2.5 2.5 0 0 1 0-5ZM3 9h4v12H3V9Zm7 0h3.8v1.7h.05a4.2 4.2 0 0 1 3.77-2.07C21 8.63 22 10.8 22 14v7h-4v-6.2c0-1.5-.03-3.4-2.1-3.4-2.1 0-2.42 1.6-2.42 3.3V21h-4V9Z"/></svg></a></li>
+      <li><a href="https://github.com/aether" aria-label="AETHER on GitHub" rel="noopener noreferrer" target="_blank">
+        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48l-.01-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85l-.01 2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg></a></li>
+    </ul>
+
+    <div class="foot__legal">
+      <p>© 2026 AETHER Systems AG. All rights reserved.</p>
+      <p>Photonic field projection is a Class 1 eye-safe system (IEC 60825-1).</p>
+    </div>
+  </div>
+</footer>
+
+<!--
+  The animation bundle is fetched early but executed late.
+
+  With plain `defer`, Chrome went straight from finishing the parse into a
+  ~2s script-execution task and only painted afterwards, putting first paint
+  at 3.1s on a throttled connection. Preloading keeps the download in
+  parallel with the stylesheet; injecting after two animation frames
+  guarantees the browser has painted the loading screen — which is pure CSS
+  and needs none of this — before any of it runs.
+
+  `async = false` on an injected script preserves execution order, so
+  ScrollTrigger still sees GSAP and animations.js still sees app.js.
+-->
+<link rel="preload" href="js/vendor/gsap.min.js" as="script">
+<link rel="preload" href="js/vendor/ScrollTrigger.min.js" as="script">
+<link rel="preload" href="js/vendor/lenis.min.js" as="script">
+<link rel="preload" href="js/vendor/split-type.min.js" as="script">
+<link rel="preload" href="js/app.js" as="script">
+<link rel="preload" href="js/particles.js" as="script">
+<link rel="preload" href="js/animations.js" as="script">
+<script>
+(function () {
+  var sources = [
+    'js/vendor/gsap.min.js',
+    'js/vendor/ScrollTrigger.min.js',
+    'js/vendor/lenis.min.js',
+    'js/vendor/split-type.min.js',
+    'js/app.js',
+    'js/particles.js',
+    'js/animations.js'
+  ];
+  var started = false;
+
+  function start() {
+    if (started) return;
+    started = true;
+    sources.forEach(function (src) {
+      var s = document.createElement('script');
+      s.src = src;
+      s.async = false;
+      document.head.appendChild(s);
+    });
+  }
+
+  // Two frames = one guaranteed paint. The timeout covers backgrounded tabs,
+  // where requestAnimationFrame never fires.
+  requestAnimationFrame(function () { requestAnimationFrame(start); });
+  setTimeout(start, 1500);
+})();
+</script>
+</body>
+</html>

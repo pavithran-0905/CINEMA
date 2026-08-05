@@ -1,0 +1,7 @@
+# Bid draft — this repository is public. Never commit it.
+PROPOSAL.md
+
+# OS / editor noise
+Thumbs.db
+.DS_Store
+.vscode/
